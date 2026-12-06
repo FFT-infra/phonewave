@@ -20,6 +20,8 @@ const WDS_BIND_SUBSCRIPTION: u16 = 0xaf;
 /// The QMI error for a request that changes nothing.
 const NO_EFFECT: u16 = 0x1a;
 const LINK_LAYER_RAW_IP: u32 = 2;
+/// Plain QMAP (no MAP checksum offload header), used by external PCIe SDX55.
+const AGGREGATION_QMAP_V1: u32 = 5;
 /// QMAP with the MAPv4 checksum header and trailer.
 const AGGREGATION_QMAP_V4: u32 = 8;
 const AGGREGATION_QMAP_V5: u32 = 9;
@@ -28,6 +30,7 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 /// Starting a session waits for the network to accept it.
 const START_TIMEOUT: Duration = Duration::from_secs(30);
 
+pub const ENDPOINT_PCIE: u32 = 3;
 pub const ENDPOINT_EMBEDDED: u32 = 4;
 /// The subscription the primary SIM session serves, whichever slot it is on.
 pub const SUBSCRIPTION_PRIMARY: u32 = 1;
@@ -58,7 +61,7 @@ pub async fn open_port(dpm: &Client, endpoint: Endpoint, rx: u32, tx: u32) -> Re
     dpm.call(msg, TIMEOUT).await.map(drop)
 }
 
-/// Raw IP in QMAPv4 or QMAPv5 both ways, as the kernel's rmnet is set to.
+/// Raw IP in QMAPv1, QMAPv4 or QMAPv5 both ways, as the kernel's rmnet is set to.
 pub async fn set_format(
     wda: &Client,
     endpoint: Endpoint,
@@ -67,13 +70,19 @@ pub async fn set_format(
     dl_size: u32,
 ) -> Result<(), Error> {
     let aggregation = match qmap {
+        Qmap::V1 => AGGREGATION_QMAP_V1,
         Qmap::V4 => AGGREGATION_QMAP_V4,
         Qmap::V5 => AGGREGATION_QMAP_V5,
     };
     let msg = Message::request(WDA_SET_DATA_FORMAT)
         .with(0x11, LINK_LAYER_RAW_IP.to_le_bytes())
+<<<<<<< HEAD
         .with(0x12, aggregation.to_le_bytes())
         .with(0x13, aggregation.to_le_bytes())
+=======
+        .with(0x12, qmap_proto.to_le_bytes())
+        .with(0x13, qmap_proto.to_le_bytes())
+>>>>>>> 37ff078 (alioth: add native dmail SDX55 support and daily-use polish)
         .with(0x15, dl_datagrams.to_le_bytes())
         .with(0x16, dl_size.to_le_bytes())
         .with(0x17, endpoint.bytes());

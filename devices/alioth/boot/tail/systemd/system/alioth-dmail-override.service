@@ -1,0 +1,12 @@
+[Unit]
+Description=Bind-mount alioth SDX55 dmail binary and modem-setup from boot tail
+DefaultDependencies=no
+Before=dmail.service multi-user.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'rel=$(uname -r); base="/usr/lib/modules/$rel"; [ -x "$base/alioth-modem/dmail" ] && mount --bind "$base/alioth-modem/dmail" /usr/bin/dmail; [ -x "$base/alioth-modem/dmailctl" ] && mount --bind "$base/alioth-modem/dmailctl" /usr/bin/dmailctl; [ -x "$base/dmail/modem-setup" ] && mount --bind "$base/dmail/modem-setup" /usr/lib/dmail/modem-setup'
+
+[Install]
+WantedBy=multi-user.target

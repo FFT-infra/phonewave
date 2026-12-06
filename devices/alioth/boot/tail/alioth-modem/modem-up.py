@@ -3,7 +3,8 @@
 
 Starts tqftpserv-sdx55 (QRTR instance 3), Sahara image server and EFS server,
 loads MHI transport modules and mhi_pci_generic, waits for Mission Mode and
-QRTR QMI services, powers radio online via DMS, and configures PCIe QMAP/rmnet.
+QRTR DMS, brings up mhi_hwip0 so dmail can own DMS/DPM/WDA/rmnet, and
+supervises the EFS/Sahara/TFTP helper daemons.
 """
 import ctypes
 import os
@@ -113,8 +114,9 @@ def main():
     log_f = open(LOG_PATH, "a")
 
     tqftp_bin = os.path.join(MOD_DIR, "tqftpserv-sdx55")
+    procs = []
     if os.path.exists(tqftp_bin):
-        subprocess.Popen([tqftp_bin], stdout=log_f, stderr=log_f, start_new_session=True)
+        procs.append(subprocess.Popen([tqftp_bin], stdout=log_f, stderr=log_f))
     else:
         log("WARNING: tqftpserv-sdx55 missing")
 
@@ -123,17 +125,19 @@ def main():
         if r.returncode != 0:
             log(f"modprobe {mod} rc={r.returncode}: {r.stderr.strip()}")
 
-    subprocess.Popen(
-        [sys.executable, "-u", os.path.join(MOD_DIR, "sahara_srv.py")],
-        stdout=log_f,
-        stderr=log_f,
-        start_new_session=True,
+    procs.append(
+        subprocess.Popen(
+            [sys.executable, "-u", os.path.join(MOD_DIR, "sahara_srv.py")],
+            stdout=log_f,
+            stderr=log_f,
+        )
     )
-    subprocess.Popen(
-        [sys.executable, "-u", os.path.join(MOD_DIR, "efs_srv.py")],
-        stdout=log_f,
-        stderr=log_f,
-        start_new_session=True,
+    procs.append(
+        subprocess.Popen(
+            [sys.executable, "-u", os.path.join(MOD_DIR, "efs_srv.py")],
+            stdout=log_f,
+            stderr=log_f,
+        )
     )
     time.sleep(1.5)
 
@@ -172,51 +176,17 @@ def main():
         if ids and 0x11 in ids:
             imei = ids[0x11].decode("ascii", errors="ignore").strip("\x00")
             log(f"modem IMEI={imei[:6]}********{imei[-2:] if len(imei) >= 8 else ''}")
-        res = dms.call(0x002E, [(0x01, struct.pack("<B", 0))])  # DMS_SET_OPERATING_MODE=online
-        log(f"DMS set online rc={qmi_rc(res)}")
     finally:
         dms.close()
 
-    # Configure DPM + WDA for PCIe QMAP data path
-    dpm_node, dpm_port = find_qrtr_service(DPM_SVC)
-    if dpm_node is not None:
-        dpm = QmiClient(dpm_node, dpm_port)
-        try:
-            ports = bytes([1]) + struct.pack("<IIII", EP_TYPE_PCIE, EP_IFACE, 101, 100)
-            res = dpm.call(0x0020, [(0x11, ports)])
-            log(f"DPM open_port rc={qmi_rc(res)}")
-        finally:
-            dpm.close()
-
-    wda_node, wda_port = find_qrtr_service(WDA_SVC)
-    if wda_node is not None:
-        wda = QmiClient(wda_node, wda_port)
-        try:
-            ep = struct.pack("<II", EP_TYPE_PCIE, EP_IFACE)
-            res = wda.call(
-                0x0020,
-                [
-                    (0x11, struct.pack("<I", 2)),       # raw-ip
-                    (0x12, struct.pack("<I", 5)),       # ul qmap
-                    (0x13, struct.pack("<I", 5)),       # dl qmap
-                    (0x15, struct.pack("<I", 32)),      # dl max datagrams
-                    (0x16, struct.pack("<I", 31744)),   # dl max datagram size
-                    (0x17, ep),
-                ],
-            )
-            log(f"WDA set_data_format rc={qmi_rc(res)}")
-        finally:
-            wda.close()
-
-    # Bring up mhi_hwip0 + rmnet0 link
+    # Bring up parent mhi_hwip0 interface; dmail manages DPM, WDA, DMS online, and rmnet_data0.
     if os.path.exists("/sys/class/net/mhi_hwip0"):
         run_cmd(["ip", "link", "set", "mhi_hwip0", "up"])
-        run_cmd(["ip", "link", "del", "rmnet0"])
-        run_cmd(["ip", "link", "add", "rmnet0", "link", "mhi_hwip0", "type", "rmnet", "mux_id", str(MUX_ID)])
-        run_cmd(["ip", "link", "set", "rmnet0", "up", "mtu", "1500"])
-        log("mhi_hwip0 and rmnet0 configured")
+        log("mhi_hwip0 up (dmail owns DPM/WDA/rmnet_data0)")
 
-    log("SDX55 bring-up complete")
+    log("SDX55 bring-up complete; supervising helper daemons")
+    for p in procs:
+        p.wait()
     return 0
 
 
