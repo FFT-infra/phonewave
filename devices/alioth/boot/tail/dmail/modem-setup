@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+for _ in $(seq 1 110); do
+    if [ -e /dev/wwan0qmi0 ] && qrtr-lookup 2>/dev/null | awk '$1 == 2 { ok = 1 } END { exit !ok }'; then
+        exit 0
+    fi
+    sleep 0.5
+done
+echo "modem-setup: timed out waiting for SDX55 (/dev/wwan0qmi0 + QRTR DMS)" >&2
+exit 1

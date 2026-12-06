@@ -108,11 +108,12 @@ pub async fn run(
     config: ImsConfig,
     parent: String,
     endpoint: Endpoint,
+    rmnet_flags: u32,
     report: impl Fn(Registration),
 ) {
     loop {
         report(Registration::Registering);
-        let result = match Ims::open(&config, &parent, endpoint).await {
+        let result = match Ims::open(&config, &parent, endpoint, rmnet_flags).await {
             Ok(mut ims) => ims.serve(&report).await,
             Err(e) => Err(e),
         };
@@ -282,12 +283,12 @@ async fn start(wds: &Client, msg: Message) -> Result<u32, Error> {
 struct Link(Netlink);
 
 impl Link {
-    fn create(parent: &str) -> io::Result<Self> {
+    fn create(parent: &str, rmnet_flags: u32) -> io::Result<Self> {
         let netlink = Netlink::new()?;
         if netlink::index(LINK).is_ok() {
             netlink.delete_link(LINK)?;
         }
-        netlink.add_rmnet(parent, LINK, LINK_LOCAL_MUX.into(), netlink::RMNET_FLAGS)?;
+        netlink.add_rmnet(parent, LINK, LINK_LOCAL_MUX.into(), rmnet_flags)?;
         Ok(Self(netlink))
     }
 }
@@ -408,7 +409,12 @@ enum Turn {
 }
 
 impl<'a> Ims<'a> {
-    async fn open(config: &'a ImsConfig, parent: &str, endpoint: Endpoint) -> Result<Self, String> {
+    async fn open(
+        config: &'a ImsConfig,
+        parent: &str,
+        endpoint: Endpoint,
+        rmnet_flags: u32,
+    ) -> Result<Self, String> {
         let qmi = |what: &'static str| move |e: Error| format!("{what}: {e}");
         let net = |e: io::Error| format!("{LINK}: {e}");
 
@@ -431,7 +437,7 @@ impl<'a> Ims<'a> {
             .map_err(qmi("NAS rejects"))?;
 
         // Step 1: the link-local session and its link.
-        let link = Link::create(parent).map_err(net)?;
+        let link = Link::create(parent, rmnet_flags).map_err(net)?;
         link.0.no_ipv6_addresses(LINK).map_err(net)?;
         link.0.set_up(LINK, None).map_err(net)?;
         let address = link_local_address().map_err(net)?;

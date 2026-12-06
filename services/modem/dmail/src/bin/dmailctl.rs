@@ -558,14 +558,21 @@ async fn data_up(signals: &mut Signals, apn: &str) -> Result {
     let dpm = client(service::DPM).await?;
     data::open_port(&dpm, endpoint, cfg.dpm.rx, cfg.dpm.tx).await?;
     let wda = client(service::WDA).await?;
-    data::set_format(&wda, endpoint, cfg.dl_datagrams, cfg.dl_datagram_size).await?;
+    data::set_format(
+        &wda,
+        endpoint,
+        device.qmap_protocol(),
+        cfg.dl_datagrams,
+        cfg.dl_datagram_size,
+    )
+    .await?;
 
     let net = Netlink::new()?;
     // The link is dmail's alone: whatever is left of it is stale.
     if netlink::index(LINK).is_ok() {
         net.delete_link(LINK)?;
     }
-    net.add_rmnet(&cfg.ipa_netdev, LINK, MUX_ID.into(), netlink::RMNET_FLAGS)?;
+    net.add_rmnet(&cfg.ipa_netdev, LINK, MUX_ID.into(), device.rmnet_flags())?;
     let held = hold_session(signals, &net, cfg, endpoint, apn).await;
     net.delete_link(LINK)?;
     println!("{LINK} removed");

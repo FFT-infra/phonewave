@@ -1108,10 +1108,11 @@ impl Life {
             return None;
         }
         let parent = d.device.data.ipa_netdev.clone();
+        let rmnet_flags = d.device.rmnet_flags();
         let report = move |r| {
             let _ = tx.try_send(Event::Ims(r));
         };
-        Some(d.ex.spawn(ims::run(config, parent, self.endpoint, report)))
+        Some(d.ex.spawn(ims::run(config, parent, self.endpoint, rmnet_flags, report)))
     }
 
     async fn on_ims(&mut self, d: &Daemon<'_>, props: &mut ModemProps, r: Registration) {
@@ -1280,7 +1281,7 @@ impl Life {
         // The link is dmail's alone: whatever is left of it is stale.
         self.drop_link();
         self.netlink
-            .add_rmnet(&cfg.ipa_netdev, LINK, MUX_ID.into(), netlink::RMNET_FLAGS)
+            .add_rmnet(&cfg.ipa_netdev, LINK, MUX_ID.into(), d.device.rmnet_flags())
             .map_err(net)?;
 
         data::bind_mux(&self.m.wds, self.endpoint, MUX_ID)
@@ -1332,6 +1333,7 @@ impl Life {
         data::set_format(
             &self.m.wda,
             self.endpoint,
+            d.device.qmap_protocol(),
             cfg.dl_datagrams,
             cfg.dl_datagram_size,
         )

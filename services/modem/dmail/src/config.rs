@@ -5,7 +5,10 @@ use std::{fs, io};
 
 use serde::Deserialize;
 
-use crate::data::{ENDPOINT_EMBEDDED, Endpoint};
+use crate::data::{
+    AGGREGATION_QMAP_V1, AGGREGATION_QMAP_V5, ENDPOINT_EMBEDDED, ENDPOINT_PCIE, Endpoint,
+};
+use crate::netlink::{RMNET_FLAGS, RMNET_INGRESS_DEAGGREGATION};
 
 pub const DEVICE_FILE: &str = "/etc/dmail/device.toml";
 /// The device file a boot image carries in its tail, which the phone mounts
@@ -98,9 +101,9 @@ impl Device {
             return Ok(device);
         }
         device.endpoint()?;
-        if device.data.qmap != "v5" {
+        if !matches!(device.data.qmap.as_str(), "v1" | "v5") {
             return Err(format!(
-                "{}: only qmap = \"v5\" is supported",
+                "{}: only qmap = \"v1\" or \"v5\" is supported",
                 path.display()
             ));
         }
@@ -110,12 +113,27 @@ impl Device {
     pub fn endpoint(&self) -> Result<Endpoint, String> {
         let kind = match self.data.dpm.ep_type.as_str() {
             "embedded" => ENDPOINT_EMBEDDED,
+            "pcie" => ENDPOINT_PCIE,
             other => return Err(format!("unknown data endpoint type {other:?}")),
         };
         Ok(Endpoint {
             kind,
             iface: self.data.dpm.iface,
         })
+    }
+
+    pub fn qmap_protocol(&self) -> u32 {
+        match self.data.qmap.as_str() {
+            "v1" => AGGREGATION_QMAP_V1,
+            _ => AGGREGATION_QMAP_V5,
+        }
+    }
+
+    pub fn rmnet_flags(&self) -> u32 {
+        match self.data.qmap.as_str() {
+            "v1" => RMNET_INGRESS_DEAGGREGATION,
+            _ => RMNET_FLAGS,
+        }
     }
 }
 
@@ -195,6 +213,26 @@ mtu_max = 1492
         let device: Device = toml::from_str(text).unwrap();
         assert_eq!(device.data.dpm.tx, 24);
         assert_eq!(device.endpoint().unwrap().kind, ENDPOINT_EMBEDDED);
+        assert_eq!(device.qmap_protocol(), AGGREGATION_QMAP_V5);
+        assert_eq!(device.rmnet_flags(), RMNET_FLAGS);
+    }
+
+    #[test]
+    fn reads_pcie_qmap_v1_config() {
+        let text = r#"
+[data]
+ipa_netdev = "mhi_hwip0"
+dpm = { ep_type = "pcie", iface = 4, rx = 101, tx = 100 }
+qmap = "v1"
+dl_datagrams = 32
+dl_datagram_size = 31744
+mtu_max = 1500
+"#;
+        let device: Device = toml::from_str(text).unwrap();
+        let ep = device.endpoint().unwrap();
+        assert_eq!((ep.kind, ep.iface), (ENDPOINT_PCIE, 4));
+        assert_eq!(device.qmap_protocol(), AGGREGATION_QMAP_V1);
+        assert_eq!(device.rmnet_flags(), RMNET_INGRESS_DEAGGREGATION);
     }
 
     #[test]

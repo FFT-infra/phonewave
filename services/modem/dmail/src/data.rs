@@ -19,12 +19,14 @@ const WDS_BIND_SUBSCRIPTION: u16 = 0xaf;
 /// The QMI error for a request that changes nothing.
 const NO_EFFECT: u16 = 0x1a;
 const LINK_LAYER_RAW_IP: u32 = 2;
-const AGGREGATION_QMAP_V5: u32 = 9;
+pub const AGGREGATION_QMAP_V1: u32 = 5;
+pub const AGGREGATION_QMAP_V5: u32 = 9;
 const IPV4: u8 = 4;
 const TIMEOUT: Duration = Duration::from_secs(10);
 /// Starting a session waits for the network to accept it.
 const START_TIMEOUT: Duration = Duration::from_secs(30);
 
+pub const ENDPOINT_PCIE: u32 = 3;
 pub const ENDPOINT_EMBEDDED: u32 = 4;
 /// The subscription the primary SIM session serves, whichever slot it is on.
 pub const SUBSCRIPTION_PRIMARY: u32 = 1;
@@ -55,17 +57,18 @@ pub async fn open_port(dpm: &Client, endpoint: Endpoint, rx: u32, tx: u32) -> Re
     dpm.call(msg, TIMEOUT).await.map(drop)
 }
 
-/// Raw IP in QMAPv5 both ways, which the kernel's rmnet expects.
+/// Raw IP in QMAP (v1 or v5) both ways, which the kernel's rmnet expects.
 pub async fn set_format(
     wda: &Client,
     endpoint: Endpoint,
+    qmap_proto: u32,
     dl_datagrams: u32,
     dl_size: u32,
 ) -> Result<(), Error> {
     let msg = Message::request(WDA_SET_DATA_FORMAT)
         .with(0x11, LINK_LAYER_RAW_IP.to_le_bytes())
-        .with(0x12, AGGREGATION_QMAP_V5.to_le_bytes())
-        .with(0x13, AGGREGATION_QMAP_V5.to_le_bytes())
+        .with(0x12, qmap_proto.to_le_bytes())
+        .with(0x13, qmap_proto.to_le_bytes())
         .with(0x15, dl_datagrams.to_le_bytes())
         .with(0x16, dl_size.to_le_bytes())
         .with(0x17, endpoint.bytes());
