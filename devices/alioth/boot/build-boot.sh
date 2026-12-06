@@ -19,10 +19,12 @@ OUTPUT=${2:?$usage}
 shift 2
 
 FW_DIR=
+MODEM_BIN_DIR=
 INIT_FLAGS=(--ramdisk)
 while [ $# -gt 0 ]; do
   case "$1" in
     --firmware-dir) FW_DIR=${2:?missing dir}; shift 2 ;;
+    --modem-bin-dir) MODEM_BIN_DIR=${2:?missing dir}; shift 2 ;;
     --dev-access) INIT_FLAGS+=(--dev-access); shift ;;
     --rescue) INIT_FLAGS+=(--rescue); shift ;;
     *) echo "$usage" >&2; exit 2 ;;
@@ -45,6 +47,12 @@ if [ -n "$FW_DIR" ]; then
   cp -a "$FW_DIR/." "$T/device/firmware/"
 fi
 
+if [ -n "$MODEM_BIN_DIR" ]; then
+  [ -d "$MODEM_BIN_DIR" ] || { echo "missing modem bin dir: $MODEM_BIN_DIR" >&2; exit 1; }
+  mkdir -p "$T/device/alioth-modem"
+  cp -a "$MODEM_BIN_DIR/." "$T/device/alioth-modem/"
+fi
+
 "$PW/image/boot-tail" "$RELEASE" "$T/device" "$T/tail.erofs"
 # On an aarch64 host whose aarch64-linux-gnu-gcc lacks userspace headers,
 # route image/init-boot's static builds through the native gcc.
@@ -58,7 +66,7 @@ fi
 
 gzip -9 -n -c "$RELEASE/artifacts/Image" > "$T/Image.gz"
 
-CMDLINE="rdinit=/init panic=10 console=tty0 loglevel=7 fw_devlink.sync_state=timeout"
+CMDLINE="rdinit=/init panic=10 console=tty0 loglevel=7 fw_devlink.sync_state=timeout modprobe.blacklist=mhi_pci_generic"
 mkbootimg \
   --header_version 2 \
   --pagesize 4096 \
