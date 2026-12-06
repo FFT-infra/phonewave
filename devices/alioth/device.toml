@@ -15,7 +15,22 @@ controller = "focaltech,ft8756-spi"
 
 [audio]
 card = "qcom,sm8250-sndcard"
+codec = "qcom,wcd9380-codec"
 amps = ["cirrus,cs35l41 (RCV)", "cirrus,cs35l41 (LCV)"]
+
+[haptics]
+actuator = "awinic,aw8697"
+
+[sensors]
+dsp = "slpi"
+fastrpc = "/dev/fastrpc-sdsp"
+
+[modem]
+chip = "qcom,sdx55"
+bus = "pcie2/mhi"
+
+[ir]
+emitter = "ir-spi-led"
 
 [wifi]
 controller = "qcom,qca6390"
