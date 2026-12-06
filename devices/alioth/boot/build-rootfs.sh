@@ -161,6 +161,12 @@ if [ -n "$SSH_KEY" ]; then
   install -m600 "$SSH_KEY" "$TARGET/root/.ssh/authorized_keys"
 fi
 
+# Install alioth ALSA UCM2 profile (until published alsa-ucm-phonewave includes it).
+install -Dm644 "$PW/services/audio/ucm/ucm2/conf.d/sm8250/xiaomi-alioth.conf" \
+  "$TARGET/usr/share/alsa/ucm2/conf.d/sm8250/xiaomi-alioth.conf"
+install -Dm644 "$PW/services/audio/ucm/ucm2/Qualcomm/sm8250/xiaomi-alioth/HiFi.conf" \
+  "$TARGET/usr/share/alsa/ucm2/Qualcomm/sm8250/xiaomi-alioth/HiFi.conf"
+
 # Start Denial in first-boot setup session (creates user account on device).
 chroot "$TARGET" /usr/lib/phonewave-system/setup-session
 
