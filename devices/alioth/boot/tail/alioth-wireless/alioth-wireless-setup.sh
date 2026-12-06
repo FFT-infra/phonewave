@@ -21,7 +21,7 @@ if [ -b /dev/disk/by-partlabel/persist ] && mount -o ro /dev/disk/by-partlabel/p
                 WIFI_MAC=$(echo "$RAW_MAC" | sed -E 's/(..)(..)(..)(..)(..)(..)/\1:\2:\3:\4:\5:\6/' | tr '[:upper:]' '[:lower:]')
                 mkdir -p /run/NetworkManager/conf.d
                 cat >/run/NetworkManager/conf.d/00-alioth-wifi-mac.conf <<EOF
-[device-alioth-wifi-mac]
+[connection-alioth-wifi-mac]
 match-device=interface-name:wlp*;interface-name:wlan*
 wifi.cloned-mac-address=$WIFI_MAC
 EOF
