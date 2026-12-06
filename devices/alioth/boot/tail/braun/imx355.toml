@@ -1,0 +1,4 @@
+# Xiaomi Redmi K40 / POCO F3 (alioth): 8 MP Ultra-Wide (Sony IMX355)
+role = "ultrawide"
+zoom = 0.6
+rotation = 270
