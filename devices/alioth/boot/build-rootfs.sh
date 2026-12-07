@@ -161,11 +161,22 @@ if [ -n "$SSH_KEY" ]; then
   install -m600 "$SSH_KEY" "$TARGET/root/.ssh/authorized_keys"
 fi
 
-# Install alioth ALSA UCM2 profile (until published alsa-ucm-phonewave includes it).
+# Install alioth ALSA UCM2 profile and missing braun sensor profiles (until published packages include them).
 install -Dm644 "$PW/services/audio/ucm/ucm2/conf.d/sm8250/xiaomi-alioth.conf" \
   "$TARGET/usr/share/alsa/ucm2/conf.d/sm8250/xiaomi-alioth.conf"
 install -Dm644 "$PW/services/audio/ucm/ucm2/Qualcomm/sm8250/xiaomi-alioth/HiFi.conf" \
   "$TARGET/usr/share/alsa/ucm2/Qualcomm/sm8250/xiaomi-alioth/HiFi.conf"
+install -Dm644 "$PW/services/camera/braun/sensors/s5k3t2.toml" \
+  "$TARGET/usr/share/braun/sensors/s5k3t2.toml"
+install -Dm644 "$PW/services/camera/braun/sensors/s5k5e9.toml" \
+  "$TARGET/usr/share/braun/sensors/s5k5e9.toml"
+install -Dm644 "$IMG/rootfs/usr/lib/udev/rules.d/70-phone-session.rules" \
+  "$TARGET/usr/lib/udev/rules.d/70-phone-session.rules"
+
+# NetworkManager owns interfaces; avoid degraded systemd-networkd-wait-online failure on boot.
+rm -f "$TARGET/etc/systemd/system/network-online.target.wants/systemd-networkd-wait-online.service" \
+  "$TARGET/etc/systemd/system/multi-user.target.wants/systemd-networkd-wait-online.service"
+ln -sf /dev/null "$TARGET/etc/systemd/system/systemd-networkd-wait-online.service"
 
 # Start Denial in first-boot setup session (creates user account on device).
 chroot "$TARGET" /usr/lib/phonewave-system/setup-session
