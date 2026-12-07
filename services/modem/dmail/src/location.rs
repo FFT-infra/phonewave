@@ -27,6 +27,7 @@ pub const FIX_SESSION_STATE: u16 = 0x2c;
 const INJECT_PREDICTED_ORBITS: u16 = 0x35;
 const INJECT_XTRA: u16 = 0xa7;
 const NOT_SUPPORTED: u16 = 0x5e;
+const INVALID_ARG: u16 = 0x30;
 const GET_XTRA_VALIDITY: u16 = 0x37;
 const INJECT_UTC_TIME: u16 = 0x38;
 const SET_ENGINE_LOCK: u16 = 0x3a;
@@ -39,11 +40,11 @@ const EVENT_INJECT_TIME: u64 = 1 << 4;
 const EVENT_XTRA_WANTED: u64 = 1 << 5;
 const EVENT_ENGINE_STATE: u64 = 1 << 7;
 const EVENT_FIX_SESSION: u64 = 1 << 8;
-/// Without a client type the modem turns REGISTER_EVENTS down with
-/// InvalidArgument. 3: a privileged client. The 12R (SM8550) takes 1, the
-/// platform's own framework, too; the RedMagic 11 Pro (SM8850) turns 1 down
-/// with InvalidArgument and takes only 3 (tested 2026-11-18).
+/// Without a client type some modems turn REGISTER_EVENTS down with
+/// InvalidArgument (0x30). 3: a privileged client (SM8850 takes only 3);
+/// 1: the platform framework (SDX55 rejects 3 with 0x30 and takes 1).
 const CLIENT_TYPE: u32 = 3;
+const CLIENT_TYPE_PLATFORM: u32 = 1;
 
 /// Engine locks: who may start a session.
 pub const LOCK_NONE: u32 = 1;
@@ -86,6 +87,20 @@ fn u32_at(v: &[u8]) -> Option<u32> {
     Some(u32::from_le_bytes(v.get(..4)?.try_into().ok()?))
 }
 
+fn u64_at(v: &[u8]) -> Option<u64> {
+    Some(u64::from_le_bytes(v.get(..8)?.try_into().ok()?))
+}
+
+fn lock_from_mask(mask: u64) -> Option<u32> {
+    match mask {
+        0 => Some(1),
+        1 => Some(2),
+        2 => Some(3),
+        3 => Some(4),
+        _ => None,
+    }
+}
+
 fn f32_tlv(msg: &Message, t: u8) -> Option<f32> {
     let v = msg.tlv(t)?;
     Some(f32::from_le_bytes(v.get(..4)?.try_into().ok()?)).filter(|f| f.is_finite())
@@ -123,9 +138,13 @@ pub async fn ask(loc: &Client, msg: Message) -> Result<Message, Error> {
 
 pub async fn engine_lock(loc: &Client) -> Result<u32, Error> {
     let ind = ask(loc, Message::request(GET_ENGINE_LOCK)).await?;
+    parse_engine_lock(&ind).ok_or(Error::Malformed("engine lock"))
+}
+
+fn parse_engine_lock(ind: &Message) -> Option<u32> {
     ind.tlv(0x10)
         .and_then(u32_at)
-        .ok_or(Error::Malformed("engine lock"))
+        .or_else(|| ind.tlv(0x12).and_then(u64_at).and_then(lock_from_mask))
 }
 
 pub async fn set_engine_lock(loc: &Client, lock: u32) -> Result<(), Error> {
@@ -142,6 +161,13 @@ pub async fn operation_mode(loc: &Client) -> Result<u32, Error> {
 
 /// Asks for position and satellite reports, and for the engine's requests.
 pub async fn register(loc: &Client) -> Result<(), Error> {
+    match register_with_client_type(loc, CLIENT_TYPE).await {
+        Err(Error::Qmi(INVALID_ARG)) => register_with_client_type(loc, CLIENT_TYPE_PLATFORM).await,
+        done => done,
+    }
+}
+
+async fn register_with_client_type(loc: &Client, client_type: u32) -> Result<(), Error> {
     let mask = EVENT_POSITION
         | EVENT_SATELLITES
         | EVENT_INJECT_TIME
@@ -150,7 +176,7 @@ pub async fn register(loc: &Client) -> Result<(), Error> {
         | EVENT_FIX_SESSION;
     let msg = Message::request(REGISTER_EVENTS)
         .with(0x01, mask.to_le_bytes())
-        .with(0x11, CLIENT_TYPE.to_le_bytes());
+        .with(0x11, client_type.to_le_bytes());
     loc.call(msg, TIMEOUT).await.map(drop)
 }
 
@@ -700,5 +726,16 @@ mod tests {
         let r = parse_report(&msg).unwrap();
         assert!(!r.is_fix());
         assert_eq!(status_name(r.status), "searching");
+    }
+
+    #[test]
+    fn parses_legacy_and_mask_engine_lock() {
+        let legacy = indication(GET_ENGINE_LOCK, &[(0x10, 4u32.to_le_bytes().to_vec())]);
+        assert_eq!(super::parse_engine_lock(&legacy), Some(4));
+
+        for (mask, expected) in [(0u64, 1), (1, 2), (2, 3), (3, 4)] {
+            let masked = indication(GET_ENGINE_LOCK, &[(0x12, mask.to_le_bytes().to_vec())]);
+            assert_eq!(super::parse_engine_lock(&masked), Some(expected));
+        }
     }
 }
