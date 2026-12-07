@@ -1,8 +1,10 @@
 # Xiaomi Redmi K40 / POCO F3 (alioth)
 
 Qualcomm SM8250 (Snapdragon 870), 6.67-inch 1080x2400 Samsung AMS667XX01 AMOLED
-(60/90/120 Hz), FocalTech FT8756 SPI touch, PM8150B charger/fuel gauge, dual
-CS35L41 speaker amplifiers, QCA6390 Wi-Fi/BT (`ath11k_pci`).
+(90/120 Hz), FocalTech FT8756 SPI touch, PM8150B charger/fuel gauge (USB-PD up
+to 9V/3A), dual CS35L41 speaker amplifiers + WCD9380 USB-C analog headset/mic,
+four cameras (IMX582 48 MP, IMX355 8 MP UW, S5K5E9 5 MP macro, S5K3T2 20 MP
+front), SDX55 5G/GNSS modem (`dmail`), QCA6390 Wi-Fi/BT (`ath11k_pci`).
 
 ## Boot chain
 
