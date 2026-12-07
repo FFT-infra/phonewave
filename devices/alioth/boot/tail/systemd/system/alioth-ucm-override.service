@@ -1,12 +1,13 @@
 [Unit]
-Description=Bind-mount updated alioth ALSA UCM profile from boot tail
+Description=Apply updated alioth ALSA UCM and WirePlumber config from boot tail
 DefaultDependencies=no
+After=systemd-remount-fs.service
 Before=sound.target multi-user.target
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/bin/sh -c 'src="/usr/lib/modules/$(uname -r)/alsa-ucm2/HiFi.conf"; dst="/usr/share/alsa/ucm2/Qualcomm/sm8250/xiaomi-alioth/HiFi.conf"; [ -f "$src" ] && [ -f "$dst" ] && mount --bind "$src" "$dst"'
+ExecStart=/bin/sh -c 'rel=$(uname -r); src="/usr/lib/modules/$rel/alsa-ucm2/HiFi.conf"; dst="/usr/share/alsa/ucm2/Qualcomm/sm8250/xiaomi-alioth/HiFi.conf"; if [ -f "$src" ] && [ -f "$dst" ]; then mount --bind "$src" "$dst"; fi; wp_src="/usr/lib/modules/$rel/wireplumber/52-alioth-audio.conf"; wp_dst="/etc/wireplumber/wireplumber.conf.d/52-alioth-audio.conf"; if [ -f "$wp_src" ]; then mkdir -p /etc/wireplumber/wireplumber.conf.d && ln -sf "$wp_src" "$wp_dst"; fi'
 
 [Install]
 WantedBy=multi-user.target
