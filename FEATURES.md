@@ -760,3 +760,45 @@ last.
 | Denial | works | 2026-12-17, PERP-0006-DENIAL (7.3.7), user | Denial shell (`deniald`), `dmail` and `hexagonrpcd` running on `denial-mobile-2026.12.06` |
 | Native apps | works | 2026-12-17, PERP-0006-DENIAL (7.3.7), user | |
 | Android apps | partial | 2026-12-17, PERP-0006-DENIAL (7.3.7), probe | Droidloom cell boots cleanly with `adsp-rpc-remote-heap` `no-map` (zero external aborts); interactive app testing pending |
+
+## alioth: Xiaomi Redmi K40 / POCO F3 (SM8250)
+
+| Feature | Status | Tested | Notes |
+| --- | --- | --- | --- |
+| Boot | works | 2026-12-23, 7.3.10+ #2, probe | `boot_b` (header v2 + EROFS tail); `boot_a` keeps TWRP |
+| Display | works | 2026-12-23, 7.3.10+ #2, probe | Samsung AMS667XX01 AMOLED, DSC command mode |
+| Brightness | works | 2026-12-23, 7.3.10+ #2, probe | 32 ms coalesced LPM DCS updates (`921/2047`) |
+| Wake from screen off | ? | | |
+| GPU | works | 2026-12-23, 7.3.10+ #2, probe | Adreno 650 (freedreno / Turnip) |
+| Touch | works | 2026-12-23, 7.3.10+ #2, user | FocalTech FT8756 SPI touchscreen |
+| Keys | works | 2026-12-23, 7.3.10+ #2, user | Power and volume keys |
+| Haptics | ? | | AW8695/AW8697 LRA driver enabled in kernel; not re-tested on `7.3.10+` |
+| Storage | works | 2026-12-23, 7.3.10+ #2, probe | UFS |
+| USB device | works | 2026-12-23, 7.3.10+ #2, probe | SSH over USB (`usb0`) |
+| USB host | untested | | |
+| Video out (USB-C) | ? | | |
+| Charging | works | 2026-12-23, 7.3.10+ #2, probe | PM8150B (`ADC5_MID_CHG_DIV6`, `system_percpu_wq`, APSD cap) and `alioth-charge-guard` thermal ICL watchdog; verified on 5 V USB (`>= 9 V` PD OVP path untested) |
+| Battery | works | 2026-12-23, 7.3.10+ #2, probe | PM8150B fuel gauge (`qcom-battery`) |
+| Wi-Fi | works | 2026-12-23, 7.3.10+ #2, probe | `ath11k_pci` (`wlp1s0`) |
+| Bluetooth | works | 2026-12-23, 7.3.10+ #2, probe | `hci0` QCA firmware loaded |
+| Speakers | works | 2026-12-23, 7.3.10+ #2, probe | Dual CS35L41 Rev B2 (`RCV` `0x40`, `LCV` `0x41`) via `cs35l41-protection` (`CAL_R 8475 10021`, `persist` mounted `ro`, `analog=18`, `digital=817`). One-off `3-0041: Wake failed: -42` seen once on earlier boot, not reproduced on `#2` |
+| Microphones | untested | | WCD9380 routes configured; not tested on `7.3.10+` |
+| Headphone jack | none | | No 3.5 mm jack; USB-C analog sink registered |
+| Mobile data | untested | | SDX55M attaches over PCIe2/MHI (`dmail` + `wwan0{qcdm,xmmrpc,qmi,mbim}0`); test unit has `no-sim` |
+| SMS | untested | | |
+| Calls | untested | | |
+| Call audio | not started | | No `Voice Call` UCM verb or `q6voice` mailbox yet |
+| VoLTE | not started | | |
+| GNSS | untested | | |
+| NFC | ? | | |
+| Camera | partial | 2026-12-23, 7.3.10+ #2, probe | `braun` detects all four sensors: `imx582` (main, focus, tuned), `imx355` (ultrawide, tuned), `s5k3t2` (front, tuned), `s5k5e9` (macro, focus, colour calibration absent) |
+| Video decode | untested | | `ffmpeg-denial 2:9.1-6` installed; Iris HFI gen1 enabled, end-to-end playback untested |
+| Rotation | works | 2026-12-23, 7.3.10+ #2, probe | SLPI sensors via `hexagonrpcd@sdsp` (`alioth-hexagonrpcd-unstick` handles cold-boot stall) |
+| Light and proximity | ? | | |
+| Compass and gyroscope | ? | | |
+| Fingerprint | not started | | Side fingerprint sensor not wired |
+| Suspend | untested | | |
+| Cooling | partial | 2026-12-23, 7.3.10+ #2, probe | `alioth-charge-guard` throttles USB ICL at `40/43/45C` |
+| Denial | works | 2026-12-23, 7.3.10+ #2, probe | Denial `0.7.7-1`, native `fcitx5` |
+| Native apps | works | 2026-12-23, 7.3.10+ #2, probe | |
+| Android apps | partial | 2026-12-23, 7.3.10+ #2, probe | Droidloom `0.1.0-69` daemon running; app launch untested |
