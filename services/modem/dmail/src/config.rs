@@ -341,8 +341,8 @@ mtu_max = 1492
         let device: Device = toml::from_str(text).unwrap();
         assert_eq!(device.data.dpm.tx, 24);
         assert_eq!(device.endpoint().unwrap().kind, ENDPOINT_EMBEDDED);
-        assert_eq!(device.qmap_protocol(), AGGREGATION_QMAP_V5);
-        assert_eq!(device.rmnet_flags(), RMNET_FLAGS);
+        assert_eq!(device.data.qmap(), Some(Qmap::V5));
+        assert_eq!(crate::netlink::rmnet_flags(Qmap::V5), 0b0011_0001);
     }
 
     #[test]
@@ -359,8 +359,8 @@ mtu_max = 1500
         let device: Device = toml::from_str(text).unwrap();
         let ep = device.endpoint().unwrap();
         assert_eq!((ep.kind, ep.iface), (ENDPOINT_PCIE, 4));
-        assert_eq!(device.qmap_protocol(), AGGREGATION_QMAP_V1);
-        assert_eq!(device.rmnet_flags(), RMNET_INGRESS_DEAGGREGATION);
+        assert_eq!(device.data.qmap(), Some(Qmap::V1));
+        assert_eq!(crate::netlink::rmnet_flags(Qmap::V1), 0b0000_0001);
     }
 
     #[test]
@@ -369,13 +369,16 @@ mtu_max = 1500
             qmap: qmap.into(),
             ..DataConfig::default()
         };
+        assert_eq!(data("v1").qmap(), Some(Qmap::V1));
         assert_eq!(data("v4").qmap(), Some(Qmap::V4));
         assert_eq!(data("v5").qmap(), Some(Qmap::V5));
         assert_eq!(data("v3").qmap(), None);
         assert_eq!(data("").qmap(), None);
-        // Each version its own checksum offload, both with deaggregation.
+        // Each version its own checksum offload, all with deaggregation.
+        let v1 = crate::netlink::rmnet_flags(Qmap::V1);
         let v4 = crate::netlink::rmnet_flags(Qmap::V4);
         let v5 = crate::netlink::rmnet_flags(Qmap::V5);
+        assert_eq!(v1, 0b0000_0001);
         assert_eq!(v4, 0b0000_1101);
         assert_eq!(v5, 0b0011_0001);
     }
