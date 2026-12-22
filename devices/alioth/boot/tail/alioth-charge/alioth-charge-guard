@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Battery temperature watchdog for Xiaomi Redmi K40 / POCO F3 (alioth).
+#
+# Mainline qcom_pm8150b_charger does not implement JEITA thermal charging
+# limits (only battery over-voltage protection). Because the alioth DTS sets
+# constant-charge-current-max-microamp to 3.5 A, throttle USB input current
+# limit (ICL, current_max) when battery temperature climbs, and restore it
+# below the hysteresis threshold. Fail closed (lowest ICL) if battery temp
+# cannot be read.
+set -uo pipefail
+
+if [[ -n "${ALIOTH_GUARD_BATT:-}" ]]; then
+  BATT="$ALIOTH_GUARD_BATT"
+elif [[ -d /sys/class/power_supply/qcom-battery ]]; then
+  BATT=/sys/class/power_supply/qcom-battery
+else
+  BATT=/sys/class/power_supply/battery
+fi
+CHG="${ALIOTH_GUARD_CHG:-/sys/class/power_supply/pm8150b-charger}"
+INTERVAL="${ALIOTH_GUARD_INTERVAL:-10}"
+
+# Thresholds in tenths of a degree C -> USB input current limit in uA.
+HOT1="${ALIOTH_GUARD_HOT1:-400}"   ; ICL1="${ALIOTH_GUARD_ICL1:-1500000}"
+HOT2="${ALIOTH_GUARD_HOT2:-430}"   ; ICL2="${ALIOTH_GUARD_ICL2:-1000000}"
+HOT3="${ALIOTH_GUARD_HOT3:-450}"   ; ICL3="${ALIOTH_GUARD_ICL3:-500000}"
+RESTORE_TEMP="${ALIOTH_GUARD_RESTORE:-380}"
+ICL_FULL="${ALIOTH_GUARD_ICL_FULL:-3300000}"
+
+log() { echo "alioth-charge-guard: $*" >&2; }
+
+read_temp() {
+  local t
+  t="$(cat "$BATT/temp" 2>/dev/null)" || return 1
+  [[ "$t" =~ ^-?[0-9]+$ ]] || return 1
+  printf '%s\n' "$t"
+}
+
+set_icl() {
+  echo "$1" >"$CHG/current_max" 2>/dev/null \
+    || { log "failed to write $CHG/current_max ($1 uA)"; return 1; }
+}
+
+cur_icl=-1
+apply() {
+  [[ "$1" == "$cur_icl" ]] && return 0
+  set_icl "$1" || return 1
+  cur_icl="$1"
+  log "ICL -> $(( $1 / 1000 )) mA ($2)"
+}
+
+decide() {
+  local t
+  if ! t="$(read_temp)"; then
+    apply "$ICL3" "unreadable battery temp; defaulting to hottest tier"
+    return
+  fi
+  if   (( t >= HOT3 )); then apply "$ICL3" "battery $((t/10)).$((t%10))C >= $((HOT3/10))C"
+  elif (( t >= HOT2 )); then apply "$ICL2" "battery $((t/10)).$((t%10))C >= $((HOT2/10))C"
+  elif (( t >= HOT1 )); then apply "$ICL1" "battery $((t/10)).$((t%10))C >= $((HOT1/10))C"
+  elif (( t <  RESTORE_TEMP )); then apply "$ICL_FULL" "battery $((t/10)).$((t%10))C < $((RESTORE_TEMP/10))C"
+  fi
+}
+
+restore_and_exit() {
+  trap - TERM INT EXIT
+  [[ "$cur_icl" != "$ICL_FULL" && "$cur_icl" != -1 ]] && set_icl "$ICL_FULL"
+  exit 0
+}
+trap restore_and_exit TERM INT EXIT
+
+if [[ "${1:-}" == --once ]]; then
+  decide
+  trap - TERM INT EXIT
+  exit 0
+fi
+
+log "started: poll ${INTERVAL}s, batt=$BATT, throttle $((HOT1/10))/$((HOT2/10))/$((HOT3/10))C, restore <$((RESTORE_TEMP/10))C"
+while :; do
+  decide
+  sleep "$INTERVAL"
+done
