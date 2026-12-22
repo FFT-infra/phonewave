@@ -8,5 +8,5 @@ sleep 8
 pid=$(pidof hexagonrpcd 2>/dev/null || true)
 if [ -n "$pid" ] && ls -l "/proc/$pid/fd" 2>/dev/null | grep -q 'socinfo/hw_platform'; then
 	echo "unstick-slpi: hexagonrpcd ($pid) stalled on socinfo/hw_platform; restarting once"
-	systemctl restart hexagonrpcd.service
+	systemctl restart hexagonrpcd@sdsp.service
 fi

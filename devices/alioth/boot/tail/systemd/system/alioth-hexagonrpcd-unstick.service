@@ -1,7 +1,7 @@
 [Unit]
 Description=Restart hexagonrpcd once if initial SLPI FastRPC handshake stalls
-After=hexagonrpcd.service
-Wants=hexagonrpcd.service
+After=hexagonrpcd@sdsp.service
+Wants=hexagonrpcd@sdsp.service
 
 [Service]
 Type=exec
