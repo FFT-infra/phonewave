@@ -11,7 +11,7 @@ front), SDX55 5G/GNSS modem (`dmail`), QCA6390 Wi-Fi/BT (`ath11k_pci`).
 Stock ABL boots slot B (`boot_b`, 192 MiB) using an Android version 2 boot image
 (`Image.gz` + `alioth.dtb` + shared `phonewave` `ramdisk.lz4` + EROFS boot tail
 containing kernel modules, device firmware and `boot/tail/` systemd overrides).
-Slot A holds TWRP recovery and is never overwritten.
+Slot A is left untouched for rollback.
 
 Stock `dtbo_b` fails overlay application against the mainline DTB; zeroing the
 first 4 KiB of `dtbo_b` causes ABL to skip the overlay and pass the boot image
@@ -21,7 +21,7 @@ DTB cleanly (keep a backup of `dtbo_b` before zeroing).
 
 ```sh
 # 1. Boot image (Image.gz + alioth.dtb + shared ramdisk.lz4 + EROFS tail)
-devices/alioth/boot/build-boot.sh RELEASE_DIR OUTPUT_IMG --firmware-dir FW_DIR [--dev-access]
+devices/alioth/boot/build-boot.sh RELEASE_DIR OUTPUT_IMG --firmware-dir FW_DIR [--modem-bin-dir DIR] [--dev-access]
 
 # 2. Denial rootfs image (Arch Linux ARM + [denial] + [denial-phone] + qcom/atheros firmware)
 sudo devices/alioth/boot/build-rootfs.sh ArchLinuxARM-aarch64-latest.tar.gz userdata.img [--ssh-key PUBKEY]
@@ -41,7 +41,7 @@ fastboot flash userdata userdata.img
 fastboot reboot
 ```
 
-Return to TWRP recovery on slot A:
+Return to slot A:
 
 ```sh
 fastboot --set-active=a

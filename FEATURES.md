@@ -793,7 +793,7 @@ last.
 | NFC | ? | | |
 | Camera | partial | 2026-12-23, 7.3.10+ #2, probe | `braun` detects all four sensors: `imx582` (main, focus, tuned), `imx355` (ultrawide, tuned), `s5k3t2` (front, tuned), `s5k5e9` (macro, focus, colour calibration absent) |
 | Video decode | untested | | `ffmpeg-denial 2:9.1-6` installed; Iris HFI gen1 enabled, end-to-end playback untested |
-| Rotation | works | 2026-12-23, 7.3.10+ #2, probe | SLPI sensors via `hexagonrpcd@sdsp` (`alioth-hexagonrpcd-unstick` handles cold-boot stall) |
+| Rotation | partial | 2026-12-23, 7.3.10+ #2, probe | `hexagonrpcd@sdsp` running (`alioth-hexagonrpcd-unstick` handles cold-boot stall); physical rotation not tested in hand |
 | Light and proximity | ? | | |
 | Compass and gyroscope | ? | | |
 | Fingerprint | not started | | Side fingerprint sensor not wired |
