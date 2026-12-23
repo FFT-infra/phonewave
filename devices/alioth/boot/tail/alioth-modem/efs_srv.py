@@ -234,7 +234,7 @@ class Server:
 def wait_for_port(timeout=180):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        ports = sorted(glob.glob("/dev/wwan*xmmrpc*"))
+        ports = sorted(glob.glob("/dev/wwan*efssync*"))
         if ports:
             return ports[0]
         time.sleep(0.02)

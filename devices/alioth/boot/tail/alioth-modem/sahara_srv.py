@@ -258,12 +258,6 @@ class Server:
             elif cmd == 6:
                 st = struct.unpack("<I", pkt[8:12])[0] if len(pkt) >= 12 else -1
                 log("DONE_RESP image_tx_status=%d" % st)
-                # 1 = IMAGE_TX_COMPLETE: images are in, so ask the target to
-                # let us look at its memory while the channel is still alive.
-                if st == 1 and not self.debug_asked:
-                    self.debug_asked = True
-                    log("switching to memory debug mode")
-                    self.send(struct.pack("<3I", 0xc, 0xc, 2))
             elif cmd == 9:
                 a, l = struct.unpack("<2I", pkt[8:16])
                 self.memory_debug(a, l, False)
@@ -280,7 +274,7 @@ class Server:
 
 def wait_for_port():
     while True:
-        ports = sorted(glob.glob("/dev/wwan*"))
+        ports = sorted(glob.glob("/dev/wwan*sahara*"))
         if ports:
             return ports[0]
         time.sleep(0.05)
