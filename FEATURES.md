@@ -772,7 +772,7 @@ last.
 | GPU | works | 2026-12-23, 7.3.10+ #2, probe | Adreno 650 (freedreno / Turnip) |
 | Touch | works | 2026-12-23, 7.3.10+ #2, user | FocalTech FT8756 SPI touchscreen |
 | Keys | works | 2026-12-23, 7.3.10+ #2, user | Power and volume keys |
-| Haptics | ? | | AW8695/AW8697 LRA driver enabled in kernel; not re-tested on `7.3.10+` |
+| Haptics | partial | 2026-12-24, 7.3.10+ #7, probe | Upstream `aw8697` LRA driver (`boost 8500000 uV`, `sysst 0x30`); runs in bypass mode by default |
 | Storage | works | 2026-12-23, 7.3.10+ #2, probe | UFS |
 | USB device | works | 2026-12-23, 7.3.10+ #2, probe | SSH over USB (`usb0`) |
 | USB host | untested | | |
@@ -784,7 +784,7 @@ last.
 | Speakers | works | 2026-12-23, 7.3.10+ #2, probe | Dual CS35L41 Rev B2 (`RCV` `0x40`, `LCV` `0x41`) via `cs35l41-protection` (`CAL_R 8475 10021`, `persist` mounted `ro`, `analog=18`, `digital=817`). One-off `3-0041: Wake failed: -42` seen once on earlier boot, not reproduced on `#2` |
 | Microphones | untested | | WCD9380 routes configured; not tested on `7.3.10+` |
 | Headphone jack | none | | No 3.5 mm jack; USB-C analog sink registered |
-| Mobile data | untested | | SDX55M attaches over PCIe2/MHI (`dmail` + `wwan0{qcdm,xmmrpc,qmi,mbim}0`); test unit has `no-sim` |
+| Mobile data | untested | | SDX55M attaches over PCIe2/MHI via #246 `modem@0` (`dmail` + `wwan0{efssync,qmi}0`, QRTR DMS/IMEI); test unit has `no-sim` |
 | SMS | untested | | |
 | Calls | untested | | |
 | Call audio | not started | | No `Voice Call` UCM verb or `q6voice` mailbox yet |
@@ -792,7 +792,7 @@ last.
 | GNSS | untested | | |
 | NFC | ? | | |
 | Camera | partial | 2026-12-23, 7.3.10+ #2, probe | `braun` detects all four sensors: `imx582` (main, focus, tuned), `imx355` (ultrawide, tuned), `s5k3t2` (front, tuned), `s5k5e9` (macro, focus, colour calibration absent) |
-| Video decode | untested | | `ffmpeg-denial 2:9.1-6` installed; Iris HFI gen1 enabled, end-to-end playback untested |
+| Video decode | untested | | `qcom-iris` decoder/encoder nodes present (`/dev/video0`, `/dev/video1`), `ffmpeg-denial 2:9.1-6` installed; end-to-end playback untested |
 | Rotation | partial | 2026-12-23, 7.3.10+ #2, probe | `hexagonrpcd@sdsp` running (`alioth-hexagonrpcd-unstick` handles cold-boot stall); physical rotation not tested in hand |
 | Light and proximity | ? | | |
 | Compass and gyroscope | ? | | |
